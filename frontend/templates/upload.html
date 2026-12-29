@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Upload Audio &mdash; SPEAKSAFE{% endblock %}
+
+{% block content %}
+<section class="page-wrap">
+  <div class="upload-center">
+    <svg class="upload-hero-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <path d="M17.5 19H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 9.5a3.5 3.5 0 0 1 .5 9.5z"/>
+      <path d="M12 16V9m0 0l-3 3m3-3l3 3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+
+    <h1 class="page-title" style="margin-bottom:8px;">Upload Audio File</h1>
+    <p class="upload-sub">Drag &amp; drop your audio file here or click to browse</p>
+    <p class="upload-hint">Supported formats: MP3, WAV, M4A, OGG, FLAC | Max size: 10MB</p>
+
+    {% if not model_ready %}
+      <div class="alert alert-warning" style="text-align:left;margin-bottom:20px;">
+        Trained CNN model not found yet. Run <code>python train_model.py</code> before analyzing audio.
+      </div>
+    {% endif %}
+
+    <form action="{{ url_for('analyze_audio') }}" method="POST" enctype="multipart/form-data">
+      <div class="dropzone" id="dropzone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M17.5 19H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 9.5a3.5 3.5 0 0 1 .5 9.5z"/>
+          <path d="M12 16V9m0 0l-3 3m3-3l3 3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <label for="audio_file" class="btn btn-primary" style="cursor:pointer;">Choose File</label>
+          <input type="file" id="audio_file" name="audio_file" accept=".wav,.mp3,.m4a,.ogg,.flac,audio/*" hidden required>
+        </div>
+        <div class="selected-file" id="selectedFile"></div>
+      </div>
+
+      <audio id="audioPreview" controls hidden style="width:100%;margin-top:18px;"></audio>
+
+      <div class="upload-submit">
+        <button type="submit" id="analyzeBtn" class="btn btn-primary" disabled>Analyze Audio &rarr;</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

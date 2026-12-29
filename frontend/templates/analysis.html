@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Audio Analysis &mdash; SPEAKSAFE{% endblock %}
+
+{% block content %}
+<section class="page-wrap">
+  <h1 class="page-title">Audio Analysis</h1>
+
+  <div class="analysis-grid">
+    <div class="glass-card">
+      <audio class="analysis-player" controls>
+        <source src="{{ url_for('static', filename='uploads/' ~ record.stored_filename) }}">
+        Your browser does not support audio playback.
+      </audio>
+
+      <h3 style="font-size:1rem;font-weight:600;margin-bottom:12px;color:#e2ecff;">MFCC Feature Visualization</h3>
+      {% if record.mfcc_filename %}
+        <img class="mfcc-img" src="{{ url_for('static', filename='uploads/mfcc/' ~ record.mfcc_filename) }}" alt="MFCC Feature Visualization">
+      {% else %}
+        <p style="color:#8ea3c3;font-size:0.9rem;">MFCC spectrogram preview unavailable for this clip.</p>
+      {% endif %}
+    </div>
+
+    <div class="glass-card">
+      <h3 style="font-size:1.05rem;font-weight:600;margin-bottom:14px;color:#fff;">Analysis Details</h3>
+      <ul class="detail-list">
+        <li><span>File Name</span><strong>{{ record.original_filename }}</strong></li>
+        <li><span>Duration</span><strong>{{ record.duration_sec | round(1) }} sec</strong></li>
+        <li><span>Model</span><strong>CNN + MFCC</strong></li>
+        <li><span>Status</span><strong style="color:#38bdf8;">Analyzing...</strong></li>
+      </ul>
+
+      <div class="spinner-box">
+        <div class="spinner"></div>
+        <div class="spinner-title">Processing Audio...</div>
+        <div class="spinner-sub">Please wait</div>
+      </div>
+
+      {% if record.id %}
+        <div style="text-align:center;margin-top:16px;">
+          <a class="btn btn-outline" href="{{ url_for('result_page', pred_id=record.id) }}">View Result Now &rarr;</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if record.id %}
+<script>
+  setTimeout(() => {
+    window.location.href = "{{ url_for('result_page', pred_id=record.id) }}";
+  }, 1800);
+</script>
+{% endif %}
+{% endblock %}

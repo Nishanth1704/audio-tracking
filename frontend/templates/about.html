@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}About &mdash; SPEAKSAFE{% endblock %}
+
+{% block content %}
+<section class="page-wrap">
+  <div class="glass-card">
+    <div class="about-grid">
+      <div>
+        <h1 class="page-title" style="margin-bottom:14px;">About SPEAK<span style="color:#29a3ff;">SAFE</span></h1>
+        <p class="about-desc">
+          SPEAKSAFE is an intelligent system that uses Mel-Frequency Cepstral Coefficients (MFCC) and Convolutional Neural Networks (CNN) to detect deepfake and manipulated audio, helping prevent voice cloning and impersonation attacks.
+        </p>
+
+        <h3 style="font-size:1.05rem;margin-bottom:14px;color:#fff;">Key Features</h3>
+        <ul class="check-list">
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+            Deepfake Audio Detection
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+            Real-time MFCC Spectrogram Analysis
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+            High Accuracy CNN Classification
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+            Enhanced Security &amp; Prediction History
+          </li>
+        </ul>
+
+        <p style="color:#8ea3c3;font-size:0.88rem;">
+          Muthayammal College of Engineering &middot; Dept. of Computer Science and Engineering
+        </p>
+      </div>
+
+      <div class="about-art">
+        <img src="{{ url_for('static', filename='images/speaksafe-hero.jpg') }}" alt="SpeakSafe shield and microphone artwork">
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card" style="margin-top:24px;">
+    <h2 style="font-size:1.25rem;margin-bottom:14px;color:#fff;">How SPEAKSAFE Addresses Existing Review Limitations</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Limitation in Literature Review (IEEE 2025)</th>
+            <th>How SPEAKSAFE Solves It</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Single static MFCC misses subtle vocoder transitions</td>
+            <td>3-channel <strong>MFCC + Delta (&Delta;) + Delta-Delta (&Delta;&sup2;)</strong> feature tensor for the CNN</td>
+          </tr>
+          <tr>
+            <td>Poor robustness in noisy / real-world recordings</td>
+            <td>Pre-emphasis, silence trimming, normalization + <strong>noise, gain &amp; shift augmentation</strong> during training</td>
+          </tr>
+          <tr>
+            <td>Survey-only, no deployable real-time system</td>
+            <td>Full-stack <strong>Flask + MySQL</strong> web app with drag-and-drop upload, dashboard &amp; prediction history</td>
+          </tr>
+          <tr>
+            <td>Black-box outputs &amp; weak benchmarking</td>
+            <td>Visual <strong>MFCC spectrogram heatmap</strong>, confidence gauge, <strong>EER, ROC curve &amp; ML vs CNN comparison</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

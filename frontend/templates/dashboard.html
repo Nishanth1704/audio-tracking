@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &mdash; SPEAKSAFE{% endblock %}
+
+{% block content %}
+<section class="page-wrap">
+  <h1 class="page-title">Dashboard</h1>
+
+  {% if not model_ready %}
+    <div class="alert alert-warning" style="margin-bottom:20px;">
+      Model not trained yet. Add WAV/MP3 samples to <code>dataset/real</code> and <code>dataset/fake</code>, then run <code>python train_model.py</code>.
+    </div>
+  {% endif %}
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon blue">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h2M7 8v8M11 4v16M15 9v6M19 11v2M21 12h0"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Total Audios</div>
+        <div class="kpi-val">{{ stats.total }}</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon green">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5.5v6c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5v-6L12 2z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Real Audio</div>
+        <div class="kpi-val">{{ stats.real }}</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon red">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Fake Audio</div>
+        <div class="kpi-val">{{ stats.fake }}</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon purple">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M7 15l3-3 3 2 4-6"/><path d="M17 8h-3M17 8v3"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Accuracy</div>
+        <div class="kpi-val">{{ stats.accuracy }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="glass-card">
+      <div class="card-head">
+        <h3>Detection Overview</h3>
+        <div class="legend">
+          <span><i class="dot green"></i> Real</span>
+          <span><i class="dot red"></i> Fake</span>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="overviewChart" data-chart='{{ chart_data | tojson }}'></canvas>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-head">
+        <h3>Quick Actions</h3>
+      </div>
+      <div class="quick-actions">
+        <a class="btn btn-primary btn-block" href="{{ url_for('upload_page') }}">Upload Audio</a>
+        <a class="btn btn-primary btn-block" href="{{ url_for('history_page') }}">View History</a>
+        <a class="btn btn-outline btn-block" href="{{ url_for('about') }}">About Project</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

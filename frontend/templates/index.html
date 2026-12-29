@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}SPEAKSAFE — Deepfake Audio Detection{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <h1 class="hero-title">SPEAK<span class="safe">SAFE</span></h1>
+      <h2 class="hero-subtitle">Deep Feature Analysis for Preventing Voice Cloning and Audio Impersonation Attacks</h2>
+      <p class="hero-tagline">Detect. Prevent. Stay Secure.</p>
+      <p class="hero-desc">An intelligent system using MFCC and CNN to identify fake or cloned audio with high accuracy.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('dashboard') if session.get('user_id') else url_for('register_page') }}">Get Started &rarr;</a>
+        <a class="btn btn-outline" href="{{ url_for('about') }}">Learn More</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-strip" id="features">
+    <div class="strip-item">
+      <span class="strip-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5.5v6c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5v-6L12 2z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>Accurate Detection</span>
+    </div>
+    <div class="strip-item">
+      <span class="strip-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </span>
+      <span>Real-Time Analysis</span>
+    </div>
+    <div class="strip-item">
+      <span class="strip-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <span>Enhanced Security</span>
+    </div>
+    <div class="strip-item">
+      <span class="strip-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20v-6M12 20V8M17 20v-9"/></svg>
+      </span>
+      <span>Trusted AI</span>
+    </div>
+  </div>
+</section>
+{% endblock %}

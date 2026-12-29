@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SPEAKSAFE{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a class="brand" href="{{ url_for('dashboard') if session.get('user_id') else url_for('index') }}">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5v6.2c0 5 3.4 9.6 8 10.8 4.6-1.2 8-5.8 8-10.8V5.5L12 2z" fill="rgba(22,131,255,0.2)" stroke="#29a3ff" stroke-width="1.8"/>
+            <rect x="9.5" y="7" width="5" height="7" rx="2.5" stroke="#fff" stroke-width="1.6"/>
+            <path d="M7.5 11.8a4.5 4.5 0 0 0 9 0M12 16.3V18.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span><span class="speak">SPEAK</span><span class="safe">SAFE</span></span>
+      </a>
+
+      <ul class="nav-links">
+        {% if session.get('is_admin') %}
+          <li><a class="{{ 'active' if request.endpoint == 'adminhome' }}" href="{{ url_for('adminhome') }}">Admin Panel</a></li>
+          <li><a href="{{ url_for('about') }}">About</a></li>
+          <li>
+            <div class="user-menu">
+              <button type="button" class="user-pill" id="userMenuBtn">
+                <span class="user-avatar">A</span>
+                <span>{{ session.get('display_name', 'Admin') }}</span>
+              </button>
+              <div class="user-dropdown" id="userDropdown">
+                <a href="{{ url_for('logout') }}">Logout</a>
+              </div>
+            </div>
+          </li>
+        {% elif session.get('user_id') %}
+          <li><a class="{{ 'active' if request.endpoint == 'dashboard' }}" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+          <li><a class="{{ 'active' if request.endpoint in ('upload_page', 'analyze_audio') }}" href="{{ url_for('upload_page') }}">Upload</a></li>
+          <li><a class="{{ 'active' if request.endpoint in ('history_page', 'result_page') }}" href="{{ url_for('history_page') }}">History</a></li>
+          <li><a class="{{ 'active' if request.endpoint == 'about' }}" href="{{ url_for('about') }}">About</a></li>
+          <li>
+            <div class="user-menu">
+              <button type="button" class="user-pill" id="userMenuBtn">
+                <span class="user-avatar">{{ (session.get('display_name') or 'U')[0] | upper }}</span>
+                <span>{{ session.get('display_name', 'User') }}</span>
+              </button>
+              <div class="user-dropdown" id="userDropdown">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('history_page') }}">Analysis History</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+              </div>
+            </div>
+          </li>
+        {% else %}
+          <li><a class="{{ 'active' if request.endpoint == 'index' }}" href="{{ url_for('index') }}">Home</a></li>
+          <li><a class="{{ 'active' if request.endpoint == 'about' }}" href="{{ url_for('about') }}">About</a></li>
+          <li><a href="{{ url_for('index') }}#features">Features</a></li>
+          <li><a class="{{ 'active' if request.endpoint == 'login_page' }}" href="{{ url_for('login_page') }}">Login</a></li>
+          <li><a class="nav-cta" href="{{ url_for('register_page') }}">Get Started</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts-wrap">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    &copy; 2026 SPEAKSAFE. All rights reserved.
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

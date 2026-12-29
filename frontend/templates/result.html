@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Detection Result &mdash; SPEAKSAFE{% endblock %}
+
+{% block content %}
+{% set is_real = record.label == 'Real' %}
+<section class="page-wrap">
+  <div class="result-wrap">
+    <div class="glass-card result-card {{ 'is-real' if is_real else 'is-fake' }}">
+      {% if is_real %}
+        <svg class="verdict-icon real" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L4 5.5v6.2c0 5 3.4 9.6 8 10.8 4.6-1.2 8-5.8 8-10.8V5.5L12 2zm-1.1 14l-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/>
+        </svg>
+        <h1 class="verdict-title real">Authentic Audio</h1>
+        <p class="verdict-sub">This audio is a Real Human Voice</p>
+      {% else %}
+        <svg class="verdict-icon fake" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/>
+        </svg>
+        <h1 class="verdict-title fake">Deepfake Detected</h1>
+        <p class="verdict-sub">This audio shows Synthetic or Cloned Speech</p>
+      {% endif %}
+
+      <div class="gauge-row">
+        <div class="gauge {{ '' if is_real else 'fake' }}" style="--pct: {{ record.confidence }};">
+          <span>{{ record.confidence }}%</span>
+        </div>
+        <div class="gauge-label">
+          Confidence<br>Score
+        </div>
+      </div>
+
+      <div>
+        <a class="btn btn-primary" href="{{ url_for('upload_page') }}">Analyze Another File</a>
+      </div>
+
+      <div class="result-extras">
+        <div style="display:flex;justify-content:space-between;color:#8ea3c3;font-size:0.86rem;margin-bottom:8px;">
+          <span>{{ record.original_filename }}</span>
+          <span>{{ record.duration_sec | fmt_duration }}</span>
+        </div>
+        <audio controls style="width:100%;margin-bottom:{{ '18px' if record.mfcc_filename else '0' }};">
+          <source src="{{ url_for('static', filename='uploads/' ~ record.stored_filename) }}">
+        </audio>
+        {% if record.mfcc_filename %}
+          <h3 style="font-size:0.9rem;color:#cbd5e1;margin-bottom:8px;">MFCC Feature Visualization</h3>
+          <img class="mfcc-img" src="{{ url_for('static', filename='uploads/mfcc/' ~ record.mfcc_filename) }}" alt="MFCC Feature Visualization">
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

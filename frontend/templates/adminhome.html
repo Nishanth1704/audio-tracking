@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard &mdash; SPEAKSAFE{% endblock %}
+
+{% block content %}
+<section class="page-wrap">
+  <h1 class="page-title">Admin Panel</h1>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon blue">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Registered Users</div>
+        <div class="kpi-val">{{ stats.users }}</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon purple">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h2M7 8v8M11 4v16M15 9v6M19 11v2"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Total Predictions</div>
+        <div class="kpi-val">{{ stats.predictions }}</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon green">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Real Audio</div>
+        <div class="kpi-val">{{ stats.real }}</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon red">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      </div>
+      <div>
+        <div class="kpi-label">Fake Audio</div>
+        <div class="kpi-val">{{ stats.fake }}</div>
+      </div>
+    </div>
+  </div>
+
+  {% if metrics %}
+  <div class="glass-card" style="margin-bottom:22px;">
+    <h3 style="margin-bottom:14px;">Model Validation Metrics</h3>
+    <div class="kpi-grid" style="margin-bottom:0;">
+      <div class="kpi-card"><div><div class="kpi-label">Accuracy</div><div class="kpi-val">{{ (metrics.accuracy * 100) | round(1) }}%</div></div></div>
+      <div class="kpi-card"><div><div class="kpi-label">F1-Score</div><div class="kpi-val">{{ (metrics.f1_score * 100) | round(1) }}%</div></div></div>
+      {% if metrics.eer is defined %}
+      <div class="kpi-card"><div><div class="kpi-label">EER (Lower = Better)</div><div class="kpi-val">{{ (metrics.eer * 100) | round(2) }}%</div></div></div>
+      <div class="kpi-card"><div><div class="kpi-label">ROC-AUC</div><div class="kpi-val">{{ metrics.roc_auc | round(3) }}</div></div></div>
+      {% else %}
+      <div class="kpi-card"><div><div class="kpi-label">Precision</div><div class="kpi-val">{{ (metrics.precision * 100) | round(1) }}%</div></div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Recall</div><div class="kpi-val">{{ (metrics.recall * 100) | round(1) }}%</div></div></div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="glass-card" style="margin-bottom:22px;">
+    <h3 style="margin-bottom:14px;">Registered Users</h3>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>Name</th><th>Mobile</th><th>Email</th><th>Username</th><th>Joined</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ u.id }}</td>
+            <td>{{ u.name }}</td>
+            <td>{{ u.mobile or '-' }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.created_at.strftime('%d-%m-%Y') if u.created_at else '-' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="color:#8ea3c3;text-align:center;">No users yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <h3 style="margin-bottom:14px;">Recent Prediction Logs</h3>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>User</th><th>File</th><th>Result</th><th>Confidence</th><th>Date</th></tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>{{ log.id }}</td>
+            <td>{{ log.username }}</td>
+            <td>{{ log.original_filename }}</td>
+            <td><span class="badge {{ 'badge-fake' if log.label == 'Fake' else 'badge-real' }}">{{ log.label }}</span></td>
+            <td>{{ log.confidence }}%</td>
+            <td>{{ log.created_at.strftime('%d-%m-%Y %H:%M') if log.created_at else '-' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="color:#8ea3c3;text-align:center;">No predictions logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

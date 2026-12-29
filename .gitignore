@@ -1,0 +1,31 @@
+# Python & virtual environment
+venv/
+backend/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local secrets (never commit real passwords)
+.env
+backend/.env
+
+# Datasets & uploaded user files (share via Google Drive instead of GitHub)
+backend/dataset/real/*
+backend/dataset/fake/*
+!backend/dataset/real/.gitkeep
+!backend/dataset/fake/.gitkeep
+frontend/static/uploads/*
+!frontend/static/uploads/.gitkeep
+frontend/static/uploads/mfcc/
+
+# Trained model binaries (upload to Google Drive / GitHub Releases)
+backend/model/*.keras
+backend/model/*.h5
+backend/model/reports/
+
+# OS / IDE junk
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
