@@ -2,7 +2,7 @@ import json
 import math
 import os
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 import numpy as np
@@ -27,6 +27,7 @@ from audio_utils import (
 )
 from config import Config
 from db import get_conn, init_db
+from otp_utils import generate_otp, send_otp_email
 
 app = Flask(
     __name__,
@@ -118,6 +119,38 @@ def register_page():
     return render_template("auth.html", active_tab="register")
 
 
+def _issue_otp(email, name):
+    """Store a fresh hashed OTP in MySQL and send it via email (or console in dev)."""
+    otp_code = generate_otp()
+    otp_hash = generate_password_hash(otp_code)
+    now = datetime.now()
+    expires_at = now + timedelta(minutes=Config.OTP_EXPIRY_MINUTES)
+
+    sent, err = send_otp_email(email, name, otp_code)
+    if err:
+        return False, False, err
+
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO otp_verifications (email, otp_hash, expires_at, attempts, last_sent_at)
+                VALUES (%s, %s, %s, 0, %s)
+                ON DUPLICATE KEY UPDATE
+                    otp_hash = VALUES(otp_hash),
+                    expires_at = VALUES(expires_at),
+                    attempts = 0,
+                    last_sent_at = VALUES(last_sent_at)
+                """,
+                (email, otp_hash, expires_at, now),
+            )
+    finally:
+        conn.close()
+
+    return True, sent, None
+
+
 @app.route("/register", methods=["POST"])
 @app.route("/NEWUSER", methods=["POST"])
 @app.route("/newuser", methods=["POST"])
@@ -133,33 +166,183 @@ def handle_register():
         flash("Please fill in your name, email, and password.", "error")
         return redirect(url_for("register_page"))
 
+    if "@" not in email or "." not in email.split("@")[-1]:
+        flash("Please enter a valid email address.", "error")
+        return redirect(url_for("register_page"))
+
     if len(password) < 4:
         flash("Password must be at least 4 characters.", "error")
         return redirect(url_for("register_page"))
 
-    pw_hash = generate_password_hash(password)
+    # Make sure email/username aren't already taken before sending OTP
     try:
         conn = get_conn()
         try:
             with conn.cursor() as cur:
                 cur.execute(
-                    """
-                    INSERT INTO users (name, mobile, email, address, username, password_hash)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    """,
-                    (name, mobile, email, address, username, pw_hash),
+                    "SELECT id FROM users WHERE email = %s OR username = %s LIMIT 1",
+                    (email, username),
                 )
+                if cur.fetchone():
+                    flash("An account with that email or username already exists.", "error")
+                    return redirect(url_for("register_page"))
         finally:
             conn.close()
-    except IntegrityError:
-        flash("An account with that email or username already exists.", "error")
-        return redirect(url_for("register_page"))
     except MySQLError as err:
         flash(f"Database error: {err}", "error")
         return redirect(url_for("register_page"))
 
-    flash("Account created successfully! Please log in.", "success")
+    pw_hash = generate_password_hash(password)
+    try:
+        ok, sent_via_email, err = _issue_otp(email, name)
+    except MySQLError as db_err:
+        flash(f"Database error: {db_err}", "error")
+        return redirect(url_for("register_page"))
+
+    if not ok:
+        flash(f"Could not send OTP email: {err}", "error")
+        return redirect(url_for("register_page"))
+
+    session["pending_reg"] = {
+        "name": name,
+        "mobile": mobile,
+        "email": email,
+        "address": address,
+        "username": username,
+        "password_hash": pw_hash,
+    }
+
+    if sent_via_email:
+        flash(f"A 6-digit OTP has been sent to {email}.", "success")
+    else:
+        flash("Dev mode: check your Flask terminal for the 6-digit OTP.", "warning")
+
+    return redirect(url_for("verify_otp_page"))
+
+
+@app.route("/verify-otp", methods=["GET"])
+def verify_otp_page():
+    pending = session.get("pending_reg")
+    if not pending:
+        flash("Please complete the registration form first.", "warning")
+        return redirect(url_for("register_page"))
+    return render_template(
+        "verify_otp.html",
+        email=pending["email"],
+        expiry_minutes=Config.OTP_EXPIRY_MINUTES,
+        cooldown_sec=Config.OTP_RESEND_COOLDOWN_SEC,
+    )
+
+
+@app.route("/verify-otp", methods=["POST"])
+def handle_verify_otp():
+    pending = session.get("pending_reg")
+    if not pending:
+        flash("Registration session expired. Please register again.", "warning")
+        return redirect(url_for("register_page"))
+
+    entered = request.form.get("otp", "").strip()
+    if len(entered) != 6 or not entered.isdigit():
+        flash("Please enter the 6-digit numeric OTP.", "error")
+        return redirect(url_for("verify_otp_page"))
+
+    email = pending["email"]
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM otp_verifications WHERE email = %s", (email,))
+            row = cur.fetchone()
+
+            if not row:
+                flash("No OTP found for this email. Please resend OTP.", "error")
+                return redirect(url_for("verify_otp_page"))
+
+            if datetime.now() > row["expires_at"]:
+                flash("OTP has expired. Click Resend OTP to get a new code.", "error")
+                return redirect(url_for("verify_otp_page"))
+
+            if row["attempts"] >= Config.OTP_MAX_ATTEMPTS:
+                flash("Too many wrong attempts. Click Resend OTP to get a new code.", "error")
+                return redirect(url_for("verify_otp_page"))
+
+            if not check_password_hash(row["otp_hash"], entered):
+                cur.execute(
+                    "UPDATE otp_verifications SET attempts = attempts + 1 WHERE email = %s",
+                    (email,),
+                )
+                remaining = Config.OTP_MAX_ATTEMPTS - (row["attempts"] + 1)
+                flash(f"Invalid OTP. {remaining} attempt(s) left.", "error")
+                return redirect(url_for("verify_otp_page"))
+
+            # OTP verified — create the user account and clear the OTP record
+            try:
+                cur.execute(
+                    """
+                    INSERT INTO users (name, mobile, email, address, username, password_hash)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        pending["name"],
+                        pending["mobile"],
+                        pending["email"],
+                        pending["address"],
+                        pending["username"],
+                        pending["password_hash"],
+                    ),
+                )
+            except IntegrityError:
+                cur.execute("DELETE FROM otp_verifications WHERE email = %s", (email,))
+                session.pop("pending_reg", None)
+                flash("An account with that email or username already exists.", "error")
+                return redirect(url_for("register_page"))
+
+            cur.execute("DELETE FROM otp_verifications WHERE email = %s", (email,))
+    except MySQLError as err:
+        flash(f"Database error: {err}", "error")
+        return redirect(url_for("verify_otp_page"))
+    finally:
+        conn.close()
+
+    session.pop("pending_reg", None)
+    flash("Email verified! Your account has been created. Please log in.", "success")
     return redirect(url_for("login_page"))
+
+
+@app.route("/resend-otp", methods=["POST"])
+def resend_otp():
+    pending = session.get("pending_reg")
+    if not pending:
+        flash("Please complete the registration form first.", "warning")
+        return redirect(url_for("register_page"))
+
+    email = pending["email"]
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT last_sent_at FROM otp_verifications WHERE email = %s",
+                (email,),
+            )
+            row = cur.fetchone()
+    finally:
+        conn.close()
+
+    if row:
+        elapsed = (datetime.now() - row["last_sent_at"]).total_seconds()
+        wait = int(Config.OTP_RESEND_COOLDOWN_SEC - elapsed)
+        if wait > 0:
+            flash(f"Please wait {wait} seconds before requesting a new OTP.", "warning")
+            return redirect(url_for("verify_otp_page"))
+
+    ok, sent_via_email, err = _issue_otp(email, pending["name"])
+    if not ok:
+        flash(f"Could not resend OTP: {err}", "error")
+    elif sent_via_email:
+        flash(f"A new OTP has been sent to {email}.", "success")
+    else:
+        flash("Dev mode: a new 6-digit OTP was printed in your Flask terminal.", "warning")
+
+    return redirect(url_for("verify_otp_page"))
 
 
 @app.route("/login", methods=["POST"])
@@ -547,5 +730,10 @@ if __name__ == "__main__":
     except MySQLError as err:
         print(f"[warning] Could not initialize MySQL yet: {err}")
         print("Start MySQL Server / XAMPP and check credentials in config.py.")
+
+    if Config.SMTP_USER and Config.SMTP_PASSWORD:
+        print(f"Email OTP ready (sender: {Config.SMTP_USER})")
+    else:
+        print("[info] Email OTP in Dev mode (set SMTP_USER & SMTP_PASSWORD in backend/.env).")
 
     app.run(host="127.0.0.1", port=5000, debug=True)

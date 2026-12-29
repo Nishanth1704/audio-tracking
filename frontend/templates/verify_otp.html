@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Verify OTP &mdash; SPEAKSAFE{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card">
+    <div class="auth-visual">
+      <h2>Verify Your<br><span>Identity...</span></h2>
+    </div>
+
+    <div class="auth-form-panel" style="display:flex;flex-direction:column;justify-content:center;">
+      <h2 style="font-size:1.45rem;margin-bottom:6px;text-align:center;">Enter OTP Code</h2>
+      <p style="text-align:center;color:#64748b;font-size:0.9rem;margin-bottom:22px;">
+        We sent a 6-digit verification code to<br>
+        <strong style="color:#0f172a;">{{ email }}</strong>
+      </p>
+
+      <form action="{{ url_for('handle_verify_otp') }}" method="POST">
+        <div class="input-box">
+          <input
+            type="text"
+            name="otp"
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            placeholder="000000"
+            autocomplete="one-time-code"
+            required
+            style="text-align:center;font-size:1.65rem;font-weight:700;letter-spacing:10px;padding:14px;"
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Verify &amp; Create Account</button>
+      </form>
+
+      <form action="{{ url_for('resend_otp') }}" method="POST" style="margin-top:16px;text-align:center;">
+        <button
+          type="submit"
+          id="resendBtn"
+          data-cooldown="{{ cooldown_sec }}"
+          style="background:none;border:none;color:#1683ff;font-weight:600;cursor:pointer;font-size:0.9rem;"
+        >
+          Resend OTP
+        </button>
+      </form>
+
+      <p style="text-align:center;color:#64748b;font-size:0.82rem;margin-top:8px;">
+        Code expires in {{ expiry_minutes }} minutes.
+      </p>
+
+      <p class="auth-switch" style="margin-top:18px;">
+        Wrong email? <a href="{{ url_for('register_page') }}">Go back to Register</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const btn = document.getElementById("resendBtn");
+  if (btn) {
+    let left = parseInt(btn.dataset.cooldown || "30", 10);
+    const tick = () => {
+      if (left > 0) {
+        btn.disabled = true;
+        btn.style.color = "#94a3b8";
+        btn.style.cursor = "not-allowed";
+        btn.textContent = `Resend OTP (${left}s)`;
+        left -= 1;
+        setTimeout(tick, 1000);
+      } else {
+        btn.disabled = false;
+        btn.style.color = "#1683ff";
+        btn.style.cursor = "pointer";
+        btn.textContent = "Resend OTP";
+      }
+    };
+    tick();
+  }
+</script>
+{% endblock %}

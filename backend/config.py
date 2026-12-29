@@ -31,6 +31,15 @@ class Config:
     DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
     DB_NAME = os.environ.get("DB_NAME", "speaksafe_db")
 
+    # Email OTP settings (Gmail SMTP + App Password)
+    SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT = int(os.environ.get("SMTP_PORT", 587))
+    SMTP_USER = os.environ.get("SMTP_USER", "")
+    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+    OTP_EXPIRY_MINUTES = 5
+    OTP_MAX_ATTEMPTS = 5
+    OTP_RESEND_COOLDOWN_SEC = 30
+
     # Frontend paths (HTML templates + CSS/JS/images/uploads)
     TEMPLATE_FOLDER = os.path.join(FRONTEND_DIR, "templates")
     STATIC_FOLDER = os.path.join(FRONTEND_DIR, "static")
